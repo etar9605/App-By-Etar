@@ -1,0 +1,33 @@
+name: Đưa APK lên bản phát hành
+
+# Mỗi khi có tệp .apk mới ở thư mục gốc trên main, gắn nó vào bản phát hành "invii"
+# để trang Giả kim tải được qua đường dẫn releases/download/invii/<tên tệp>.
+on:
+  push:
+    branches: [main]
+    paths: ['*.apk']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gắn APK vào bản phát hành invii
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            FILES=$(git diff --name-only --diff-filter=AM "${{ github.event.before }}" "${{ github.sha }}" -- '*.apk')
+          else
+            FILES=$(ls *.apk)
+          fi
+          for f in $FILES; do
+            echo "Đưa $f lên"
+            gh release upload invii "$f" --clobber
+          done
